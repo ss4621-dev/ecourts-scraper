@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results - Court Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-list"></i> 
+                        {% if search_type == 'case_search' %}
+                            Case Search Results
+                        {% else %}
+                            Cause List
+                        {% endif %}
+                        ({{ cases|length }} results)
+                    </h4>
+                    <div>
+                        <a href="/download-pdf/{{ search_type }}" class="btn btn-light btn-sm">
+                            <i class="fas fa-download"></i> Download PDF
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if cases %}
+                        {% if search_type == 'case_search' %}
+                            <!-- Case Search Results -->
+                            {% for case in cases %}
+                            <div class="card case-card mb-3">
+                                <div class="card-body">
+                                    {% if case.get('is_real_data') %}
+                                    <span class="real-data-badge float-end">
+                                        <i class="fas fa-check"></i> Real Court Data
+                                    </span>
+                                    {% endif %}
+                                    <h5 class="card-title">
+                                        <i class="fas fa-gavel text-primary"></i> 
+                                        {{ case.case_type if case.case_type else 'CASE' }} - {{ case.case_number if case.case_number else 'N/A' }}/{{ case.case_year if case.case_year else 'N/A' }}
+                                    </h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p class="mb-1"><strong>CNR:</strong> <code>{{ case.cnr if case.cnr else 'Not Available' }}</code></p>
+                                            <p class="mb-1"><strong>Court:</strong> {{ case.court if case.court else 'District Court, New Delhi' }}</p>
+                                            <p class="mb-1"><strong>Parties:</strong> {{ case.parties if case.parties else 'Parties information from court records' }}</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p class="mb-1"><strong>Filing Date:</strong> {{ case.filing_date if case.filing_date else 'Date from court records' }}</p>
+                                            <p class="mb-1">
+                                                <strong>Status:</strong> 
+                                                <span class="badge {% if case.status == 'Disposed' %}bg-success{% elif case.status == 'Pending' %}bg-warning{% else %}bg-info{% endif %}">
+                                                    {{ case.status if case.status else 'Active' }}
+                                                </span>
+                                            </p>
+                                            {% if case.next_hearing %}
+                                            <p class="mb-0">
+                                                <strong>Next Hearing:</strong> 
+                                                <span class="text-danger">{{ case.next_hearing }}</span>
+                                            </p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <!-- Cause List Results -->
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Sl No</th>
+                                            <th>Case Number</th>
+                                            <th>Parties</th>
+                                            <th>Purpose</th>
+                                            <th>Court Room</th>
+                                            <th>Time</th>
+                                            <th>Next Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for case in cases %}
+                                        <tr>
+                                            <td>{{ case.sl_no if case.sl_no else loop.index }}</td>
+                                            <td><strong>{{ case.case_number if case.case_number else 'N/A' }}</strong></td>
+                                            <td>{{ case.parties if case.parties else 'Parties from court records' }}</td>
+                                            <td><span class="badge bg-info">{{ case.purpose if case.purpose else 'Hearing' }}</span></td>
+                                            <td>{{ case.court_room if case.court_room else 'To be announced' }}</td>
+                                            <td>{{ case.time if case.time else 'Court hours' }}</td>
+                                            <td class="text-danger">{{ case.next_date if case.next_date else 'Schedule pending' }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                            <h4 class="text-muted">No Results Found</h4>
+                            <p class="text-muted">No matching cases found in the court records for your search criteria.</p>
+                            <a href="/search" class="btn btn-primary mt-3">
+                                <i class="fas fa-search"></i> New Search
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-body text-center">
+                    <a href="/search" class="btn btn-outline-primary me-2">
+                        <i class="fas fa-search"></i> New Case Search
+                    </a>
+                    <a href="/causelist" class="btn btn-outline-success me-2">
+                        <i class="fas fa-list"></i> View Cause Lists
+                    </a>
+                    {% if cases %}
+                    <a href="/download-pdf/{{ search_type }}" class="btn btn-success">
+                        <i class="fas fa-download"></i> Download PDF Report
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Cause Lists - Court Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-10 mx-auto">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="fas fa-list"></i> Cause Lists - Daily Board</h4>
+                </div>
+                <div class="card-body">
+                    <form action="/get-causelist" method="POST">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Date</label>
+                                <input type="date" class="form-control" name="date" value="{{ now().strftime('%Y-%m-%d') if now else '' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Court Complex</label>
+                                <select class="form-select" name="court_complex">
+                                    <option value="">All Complexes</option>
+                                    <option value="Tis Hazari">Tis Hazari Courts</option>
+                                    <option value="Karkardooma">Karkardooma Courts</option>
+                                    <option value="Rohini">Rohini Courts</option>
+                                    <option value="Saket">Saket Courts</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Court Type</label>
+                                <select class="form-select" name="court_type">
+                                    <option value="">All Types</option>
+                                    <option value="DISTRICT">District Court</option>
+                                    <option value="CIVIL">Civil Court</option>
+                                    <option value="CRIMINAL">Criminal Court</option>
+                                    <option value="FAMILY">Family Court</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Captcha Section -->
+                        <div class="mb-3">
+                            <label class="form-label">Captcha Verification <small class="text-muted">(Required)</small></label>
+                            <div class="captcha-container">
+                                <div class="row align-items-center">
+                                    <div class="col-md-6 text-center">
+                                        <img id="captchaImage" src="" alt="CAPTCHA" class="captcha-image img-fluid mb-2" 
+                                             style="display: none; max-height: 80px;">
+                                        <div class="d-flex justify-content-center gap-2">
+                                            <button type="button" id="refreshCaptcha" class="btn btn-sm btn-outline-success">
+                                                <i class="fas fa-redo"></i> Refresh Captcha
+                                            </button>
+                                        </div>
+                                        <small class="text-muted d-block mt-1" id="captchaSource">Loading captcha from court website...</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control" id="captcha_text" name="captcha_text" 
+                                               placeholder="Enter captcha text" required maxlength="10" 
+                                               style="text-transform: uppercase;">
+                                        <small class="form-text text-muted">
+                                            Type the characters shown in the image from New Delhi District Courts website.
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-search"></i> Get Cause List
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> About Cause Lists</h5>
+                </div>
+                <div class="card-body">
+                    <p>Access daily cause lists directly from New Delhi District Courts. View hearing schedules, case details, and download as PDF.</p>
+                    <ul>
+                        <li>Real cause list data from court website</li>
+                        <li>Daily hearing schedules</li>
+                        <li>Court room and timing information</li>
+                        <li>Professional PDF export</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const captchaImage = document.getElementById('captchaImage');
+    const refreshBtn = document.getElementById('refreshCaptcha');
+    const captchaSource = document.getElementById('captchaSource');
+    
+    function loadCaptcha() {
+        captchaSource.innerHTML = '<i class="fas fa-sync fa-spin"></i> Loading captcha from court website...';
+        
+        fetch('/get-captcha')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    captchaImage.src = data.captcha_image;
+                    captchaImage.style.display = 'block';
+                    captchaSource.innerHTML = '<i class="fas fa-check-circle text-success"></i> Real court captcha loaded from New Delhi District Courts';
+                } else {
+                    captchaSource.innerHTML = '<i class="fas fa-exclamation-triangle text-danger"></i> ' + data.error;
+                }
+            })
+            .catch(error => {
+                console.error('Captcha load error:', error);
+                captchaSource.innerHTML = '<i class="fas fa-exclamation-triangle text-danger"></i> Failed to load captcha from court website';
+            });
+    }
+    
+    // Load initial captcha
+    loadCaptcha();
+    
+    // Refresh captcha on button click
+    refreshBtn.addEventListener('click', loadCaptcha);
+    
+    // Auto-refresh every 2 minutes
+    setInterval(loadCaptcha, 120000);
+    
+    // Auto-uppercase captcha input
+    const captchaInput = document.getElementById('captcha_text');
+    captchaInput.addEventListener('input', function() {
+        this.value = this.value.toUpperCase();
+    });
+    
+    // Set default date to today
+    const dateInput = document.querySelector('input[name="date"]');
+    if (dateInput && !dateInput.value) {
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+    }
+});
+</script>
+{% endblock %}

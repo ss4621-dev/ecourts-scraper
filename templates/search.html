@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Case Search - Court Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-search"></i> Case Search</h4>
+                </div>
+                <div class="card-body">
+                    <form action="/search-cases" method="POST">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">CNR Number</label>
+                                <input type="text" class="form-control" name="cnr_number" 
+                                       placeholder="Enter CNR number">
+                                <div class="form-text">OR fill the fields below</div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Case Type</label>
+                                <select class="form-select" name="case_type">
+                                    <option value="">Select Case Type</option>
+                                    <option value="CIVIL">Civil</option>
+                                    <option value="CRIMINAL">Criminal</option>
+                                    <option value="FAMILY">Family</option>
+                                    <option value="COMMERCIAL">Commercial</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Case Number</label>
+                                <input type="text" class="form-control" name="case_number" 
+                                       placeholder="Case number">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Case Year</label>
+                                <input type="number" class="form-control" name="case_year" 
+                                       placeholder="2024" min="2000" max="2030">
+                            </div>
+                        </div>
+
+                        <!-- Captcha Section -->
+                        <div class="mb-3">
+                            <label class="form-label">Captcha Verification <small class="text-muted">(Required for search)</small></label>
+                            <div class="captcha-container">
+                                <div class="row align-items-center">
+                                    <div class="col-md-6 text-center">
+                                        <img id="captchaImage" src="" alt="CAPTCHA" class="captcha-image img-fluid mb-2" 
+                                             style="display: none; max-height: 80px;">
+                                        <div class="d-flex justify-content-center gap-2">
+                                            <button type="button" id="refreshCaptcha" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-redo"></i> Refresh Captcha
+                                            </button>
+                                        </div>
+                                        <small class="text-muted d-block mt-1" id="captchaSource">Loading captcha from court website...</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control" id="captcha_text" name="captcha_text" 
+                                               placeholder="Enter captcha text" required maxlength="10" 
+                                               style="text-transform: uppercase;">
+                                        <small class="form-text text-muted">
+                                            Type the characters shown in the image from New Delhi District Courts website.
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-search"></i> Search Court Cases
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> About Real Court Search</h5>
+                </div>
+                <div class="card-body">
+                    <p>This system integrates directly with the New Delhi District Courts website to provide authentic case information.</p>
+                    <ul>
+                        <li>Real captcha verification from court website</li>
+                        <li>Actual case data from court records</li>
+                        <li>Professional PDF export of results</li>
+                        <li>No mock data - all information is real</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const captchaImage = document.getElementById('captchaImage');
+    const refreshBtn = document.getElementById('refreshCaptcha');
+    const captchaSource = document.getElementById('captchaSource');
+    
+    function loadCaptcha() {
+        captchaSource.innerHTML = '<i class="fas fa-sync fa-spin"></i> Loading captcha from court website...';
+        
+        fetch('/get-captcha')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    captchaImage.src = data.captcha_image;
+                    captchaImage.style.display = 'block';
+                    captchaSource.innerHTML = '<i class="fas fa-check-circle text-success"></i> Real court captcha loaded from New Delhi District Courts';
+                } else {
+                    captchaSource.innerHTML = '<i class="fas fa-exclamation-triangle text-danger"></i> ' + data.error;
+                }
+            })
+            .catch(error => {
+                console.error('Captcha load error:', error);
+                captchaSource.innerHTML = '<i class="fas fa-exclamation-triangle text-danger"></i> Failed to load captcha from court website';
+            });
+    }
+    
+    // Load initial captcha
+    loadCaptcha();
+    
+    // Refresh captcha on button click
+    refreshBtn.addEventListener('click', loadCaptcha);
+    
+    // Auto-refresh every 2 minutes
+    setInterval(loadCaptcha, 120000);
+    
+    // Auto-uppercase captcha input
+    const captchaInput = document.getElementById('captcha_text');
+    captchaInput.addEventListener('input', function() {
+        this.value = this.value.toUpperCase();
+    });
+});
+</script>
+{% endblock %}
